@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_description">Reads the sleep-stage totals (deep, light, REM, awake) from the oraimo app\'s Sleep screen, only while that app is open. Nothing leaves your phone.</string>
+</resources>
