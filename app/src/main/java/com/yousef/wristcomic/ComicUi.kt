@@ -52,20 +52,9 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-object C {
-    val Ink = Color(0xFF111111)
-    val Paper = Color(0xFFFFF4D6)
-    val Yellow = Color(0xFFFFD60A)
-    val Red = Color(0xFFE63946)
-    val Blue = Color(0xFF2EA3F2)
-    val Mint = Color(0xFF52D6A2)
-    val Pink = Color(0xFFFF7EB6)
-    val Purple = Color(0xFF8E6BFF)
-    val Sky = Color(0xFFCFE8FF)
-}
-
 fun ink(size: Int, weight: FontWeight = FontWeight.Medium, italic: Boolean = false) = TextStyle(
     color = C.Ink,
+    fontFamily = C.font,
     fontSize = size.sp,
     lineHeight = (size + 5).sp,
     fontWeight = weight,
@@ -101,9 +90,9 @@ fun ComicPanel(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(modifier.padding(end = 7.dp, bottom = 7.dp).graphicsLayer { rotationZ = rotate }) {
-        Box(Modifier.matchParentSize().offset(7.dp, 7.dp).background(C.Ink))
+        Box(Modifier.matchParentSize().offset(7.dp, 7.dp).background(C.Shadow))
         Column(
-            Modifier.fillMaxWidth().background(bg).halftone(dots).border(3.dp, C.Ink).padding(14.dp),
+            Modifier.fillMaxWidth().background(C.tint(bg)).halftone(dots).border(3.dp, C.Line).padding(14.dp),
             content = content,
         )
     }
@@ -113,7 +102,7 @@ fun ComicPanel(
 fun Caption(text: String, modifier: Modifier = Modifier, bg: Color = C.Yellow) {
     Text(
         text,
-        modifier.background(bg).border(2.dp, C.Ink).padding(horizontal = 8.dp, vertical = 5.dp),
+        modifier.background(bg).border(2.dp, C.Line).padding(horizontal = 8.dp, vertical = 5.dp),
         style = ink(13, FontWeight.Bold, italic = true),
     )
 }
@@ -126,7 +115,7 @@ fun Label(text: String) {
 @Composable
 fun ChapterBanner(num: String, title: String, accent: Color) {
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.background(C.Ink).padding(horizontal = 10.dp, vertical = 6.dp)) {
+        Box(Modifier.background(Color(0xFF111111)).padding(horizontal = 10.dp, vertical = 6.dp)) {
             Text(num, style = TextStyle(color = accent, fontSize = 14.sp, fontWeight = FontWeight.Black))
         }
         Spacer(Modifier.width(8.dp))
@@ -135,10 +124,10 @@ fun ChapterBanner(num: String, title: String, accent: Color) {
 }
 
 @Composable
-fun Chip(text: String, bg: Color = Color.White) {
+fun Chip(text: String, bg: Color = C.Card) {
     Text(
         text,
-        Modifier.background(bg).border(2.dp, C.Ink).padding(horizontal = 8.dp, vertical = 4.dp),
+        Modifier.background(bg).border(2.dp, C.Line).padding(horizontal = 8.dp, vertical = 4.dp),
         style = ink(13, FontWeight.Bold),
     )
 }
@@ -150,13 +139,13 @@ fun Sfx(text: String, color: Color, size: TextUnit = 32.sp, rotate: Float = -5f,
             text,
             style = TextStyle(
                 fontSize = size, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic,
-                color = C.Ink, drawStyle = Stroke(width = 14f, join = StrokeJoin.Round),
+                color = Color(0xFF111111), fontFamily = C.font, drawStyle = Stroke(width = 14f, join = StrokeJoin.Round),
             ),
         )
         Text(
             text,
             style = TextStyle(
-                fontSize = size, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, color = color,
+                fontSize = size, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, color = color, fontFamily = C.font,
             ),
         )
     }
@@ -165,10 +154,10 @@ fun Sfx(text: String, color: Color, size: TextUnit = 32.sp, rotate: Float = -5f,
 @Composable
 fun ComicButton(text: String, color: Color = C.Red, onClick: () -> Unit) {
     Box(Modifier.padding(end = 5.dp, bottom = 5.dp).clickable(onClick = onClick)) {
-        Box(Modifier.matchParentSize().offset(5.dp, 5.dp).background(C.Ink))
+        Box(Modifier.matchParentSize().offset(5.dp, 5.dp).background(C.Shadow))
         Text(
             text,
-            Modifier.background(color).border(3.dp, C.Ink).padding(horizontal = 16.dp, vertical = 10.dp),
+            Modifier.background(color).border(3.dp, C.Line).padding(horizontal = 16.dp, vertical = 10.dp),
             style = TextStyle(color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black),
         )
     }
@@ -199,7 +188,7 @@ class BubbleShape(
 fun Bubble(
     text: String,
     modifier: Modifier = Modifier,
-    bg: Color = Color.White,
+    bg: Color = C.Card,
     tailLeft: Boolean = true,
     rotate: Float = 0f,
 ) {
@@ -208,7 +197,7 @@ fun Bubble(
         text,
         modifier.graphicsLayer { rotationZ = rotate }
             .background(bg, shape)
-            .border(3.dp, C.Ink, shape)
+            .border(3.dp, C.Line, shape)
             .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 24.dp),
         style = ink(15, FontWeight.Bold),
     )
@@ -247,14 +236,14 @@ fun Starburst(text: String, sub: String, color: Color, modifier: Modifier = Modi
 fun ComicMeter(value: Int, color: Color, modifier: Modifier = Modifier) {
     val filled = (value / 10).coerceIn(0, 10)
     Row(
-        modifier.fillMaxWidth().background(Color.White).border(3.dp, C.Ink).padding(3.dp),
+        modifier.fillMaxWidth().background(C.Card).border(3.dp, C.Line).padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         repeat(10) { i ->
             Box(
                 Modifier.weight(1f).height(20.dp)
                     .background(if (i < filled) color else Color(0xFFE6E0CC))
-                    .border(2.dp, C.Ink)
+                    .border(2.dp, C.Line)
             )
         }
     }
@@ -278,7 +267,7 @@ fun ComicBars(
     height: Dp = 100.dp,
 ) {
     Column(Modifier.fillMaxWidth()) {
-        Canvas(Modifier.fillMaxWidth().height(height).background(Color.White).border(3.dp, C.Ink)) {
+        Canvas(Modifier.fillMaxWidth().height(height).background(C.Card).border(3.dp, C.Line)) {
             val vals = values.filterNotNull()
             if (vals.isEmpty()) return@Canvas
             val maxV = max(vals.max(), goal ?: 0f).coerceAtLeast(1f) * 1.1f
@@ -322,7 +311,7 @@ fun ComicLine(
                 style = ink(12, FontWeight.Bold),
             )
         }
-        Canvas(Modifier.fillMaxWidth().height(height).background(Color.White).border(3.dp, C.Ink)) {
+        Canvas(Modifier.fillMaxWidth().height(height).background(C.Card).border(3.dp, C.Line)) {
             if (vals.isEmpty()) return@Canvas
             val lo = vals.min()
             val hi = vals.max()
@@ -345,7 +334,7 @@ fun ComicLine(
             values.forEachIndexed { i, v ->
                 if (v != null) {
                     drawCircle(C.Ink, 9f, Offset(px(i), py(v)))
-                    drawCircle(Color.White, 5f, Offset(px(i), py(v)))
+                    drawCircle(C.Card, 5f, Offset(px(i), py(v)))
                 }
             }
         }
@@ -362,9 +351,9 @@ fun StageBar(s: Stages) {
         Triple("Awake", s.awake, C.Yellow),
     ).filter { it.second > 0 }
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().height(28.dp).border(3.dp, C.Ink)) {
+        Row(Modifier.fillMaxWidth().height(28.dp).border(3.dp, C.Line)) {
             parts.forEach { (_, m, col) ->
-                Box(Modifier.weight(m.toFloat()).fillMaxHeight().background(col).border(1.dp, C.Ink))
+                Box(Modifier.weight(m.toFloat()).fillMaxHeight().background(col).border(1.dp, C.Line))
             }
         }
         Spacer(Modifier.height(4.dp))

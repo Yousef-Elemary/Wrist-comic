@@ -28,10 +28,10 @@ val PAGES = listOf("Log + calendar", "Morning comic", "My baseline", "Sleep + be
 
 @Composable
 fun Panel(title: String, body: String = "", click: (() -> Unit)? = null) =
-    Column(Modifier.fillMaxWidth().background(Color.White).border(3.dp, Color.Black)
+    Column(Modifier.fillMaxWidth().background(C.tint(C.Card)).border(3.dp, C.Line)
         .then(if (click != null) Modifier.clickable(onClick = click) else Modifier).padding(12.dp)) {
-        Text(title, color = Color.Black, fontWeight = FontWeight.Black, fontSize = 18.sp)
-        if (body.isNotEmpty()) Text(body, color = Color.Black)
+        Text(title, color = C.Ink, fontFamily = C.font, fontWeight = FontWeight.Black, fontSize = 18.sp)
+        if (body.isNotEmpty()) Text(body, color = C.Ink, fontFamily = C.font)
     }
 
 private fun logs(c: Context): Map<LocalDate, List<String>> {

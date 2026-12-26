@@ -19,17 +19,17 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
 
-private val INK = Color.Black
-private val PAPER = Color(0xFFFFF6D8)
+private val INK: Color get() = C.Ink
+private val PAPER: Color get() = C.Surface
 private val PALETTE = listOf(0xFF9E9E9E, 0xFF9AD7FF, 0xFF2F6BFF, 0xFFFF4D4D, 0xFFFFD21F, 0xFF4CC763, 0xFFB57BFF, 0xFFFF9A3D).map { Color(it) }
 
 private fun load(c: Context) = JSONObject(c.getSharedPreferences("log", 0).getString("data", "{}")!!)
 private fun JSONArray?.list(): List<String> = if (this == null) emptyList() else List(length()) { getString(it) }
 
 @Composable
-private fun Chip(text: String, on: Boolean = false, fill: Color = Color.White, click: () -> Unit) =
+private fun Chip(text: String, on: Boolean = false, fill: Color = C.Card, click: () -> Unit) =
     Text(text, color = INK, fontWeight = FontWeight.Bold, modifier = Modifier
-        .background(if (on) Color(0xFFFFD21F) else fill).border(if (on) 4.dp else 2.dp, INK)
+        .background(if (on) C.Yellow else fill).border(if (on) 4.dp else 2.dp, INK)
         .clickable(onClick = click).padding(horizontal = 12.dp, vertical = 10.dp))
 
 @Composable
@@ -88,7 +88,7 @@ fun LogScreen(preset: String? = null, close: () -> Unit) {
                             val d = month.atDay(n)
                             val o = days.optJSONObject("$d")
                             val cs = o?.optJSONArray("colors").list()
-                            Row(Modifier.fillMaxSize().background(Color.White)) {
+                            Row(Modifier.fillMaxSize().background(C.Card)) {
                                 cs.forEach { Box(Modifier.weight(1f).fillMaxHeight().background(PALETTE[it.toInt()])) }
                             }
                             Box(Modifier.fillMaxSize().border(if (d == date) 4.dp else 1.dp, INK).clickable { date = d })
@@ -145,7 +145,7 @@ fun LogScreen(preset: String? = null, close: () -> Unit) {
         Chip(if (kind == "Late screen") "Screen off at $time" else "Time: $time") {
             TimePickerDialog(ctx, { _, h, m -> time = LocalTime.of(h, m) }, time.hour, time.minute, true).show()
         }
-        Chip("Add to $date", fill = Color(0xFF4CC763)) {
+        Chip("Add to $date", fill = C.Mint) {
             val entry = when (kind) {
                 "Workout" -> "$time $type, $mins min, effort $effort/10"
                 "Caffeine" -> "$time $drink x $cups"

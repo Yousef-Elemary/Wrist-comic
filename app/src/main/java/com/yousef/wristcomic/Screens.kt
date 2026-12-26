@@ -2,6 +2,9 @@ package com.yousef.wristcomic
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
@@ -50,7 +53,7 @@ fun ComicApp(onOpen: (String) -> Unit, vm: MainViewModel = viewModel()) {
     ) { vm.refresh() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
 
-    Box(Modifier.fillMaxSize().background(C.Paper).halftone(C.Blue.copy(alpha = 0.16f), 16f)) {
+    Box(Modifier.fillMaxSize().background(C.Paper).glow().halftone(C.Blue.copy(alpha = 0.16f), 16f)) {
         when (val s = state) {
             is UiState.Loading -> CenterPanel("INKING THE PANELS...", "Reading your wrist's diary. Please hold.", "WHOOSH!", null) {}
             is UiState.NoHealthConnect -> CenterPanel(
@@ -82,6 +85,14 @@ fun ComicApp(onOpen: (String) -> Unit, vm: MainViewModel = viewModel()) {
     }
 }
 
+/** Soft colour pools behind the see-through panels of Neon Glass. */
+private fun Modifier.glow(): Modifier = if (C.theme.name != "Neon Glass") this else drawBehind {
+    listOf(Triple(0.9f, 0.1f, C.Red), Triple(0.05f, 0.5f, Color(0xFF23F0FF)), Triple(0.85f, 0.9f, C.Purple)).forEach { (x, y, col) ->
+        val at = Offset(size.width * x, size.height * y)
+        drawCircle(Brush.radialGradient(listOf(col.copy(alpha = 0.7f), Color.Transparent), at, size.width * 0.7f), size.width * 0.7f, at)
+    }
+}
+
 @Composable
 fun CenterPanel(title: String, text: String, sfx: String, button: String?, onClick: () -> Unit) {
     Column(
@@ -93,7 +104,7 @@ fun CenterPanel(title: String, text: String, sfx: String, button: String?, onCli
             Spacer(Modifier.height(8.dp))
             Text(title, style = ink(22, FontWeight.Black))
             Spacer(Modifier.height(8.dp))
-            Caption(text, bg = Color.White)
+            Caption(text, bg = C.Card)
             if (button != null) {
                 Spacer(Modifier.height(14.dp))
                 ComicButton(button, C.Red, onClick)
@@ -109,7 +120,7 @@ fun ReadyScreen(r: Report, allGranted: Boolean, onOpen: (String) -> Unit, onRefr
     fun part(name: String, body: @Composable () -> Unit) { parts.add(name to body) }
     part("Cover") { Cover(r, onRefresh) }
     if (!r.hasAnyData) part("No data") {
-        ComicPanel(bg = Color.White) {
+        ComicPanel(bg = C.Card) {
             Sfx("CRICKETS...", C.Blue, 28.sp)
             Caption("No data yet. Open the oraimo app, sync your watch, then hit NEXT ISSUE.")
         }
@@ -125,7 +136,7 @@ fun ReadyScreen(r: Report, allGranted: Boolean, onOpen: (String) -> Unit, onRefr
     }
     part("Sleep stages") { SequelChapter() }
     if (!allGranted) part("Permissions") {
-        ComicPanel(bg = Color.White) {
+        ComicPanel(bg = C.Card) {
             Caption("Some powers are still locked, so a few panels may be empty.")
             Spacer(Modifier.height(10.dp))
             ComicButton("GRANT MORE POWERS", C.Blue, onGrant)
@@ -133,6 +144,7 @@ fun ReadyScreen(r: Report, allGranted: Boolean, onOpen: (String) -> Unit, onRefr
     }
     part("Fine print") { FinePrint() }
 
+    val ctx = LocalContext.current
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
@@ -147,6 +159,11 @@ fun ReadyScreen(r: Report, allGranted: Boolean, onOpen: (String) -> Unit, onRefr
             items(parts.size) { i -> Panel(parts[i].first) { open = false; scope.launch { list.animateScrollToItem(i) } } }
             item { Panel("Extra pages") }
             items(PAGES.size) { i -> Panel(PAGES[i]) { onOpen(PAGES[i]) } }
+            item { Panel("Themes") }
+            items(THEMES.size) { i ->
+                val t = THEMES[i]
+                Panel(if (t == C.theme) "✓ ${t.name}" else t.name) { C.pick(ctx, t) }
+            }
         }
         Box(Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
             ComicButton(if (open) "CLOSE" else "MENU", C.Red) { open = !open }
@@ -166,7 +183,7 @@ fun Cover(r: Report, onRefresh: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         Text("⌚ 🫀 🫁 😴", fontSize = 40.sp)
         Spacer(Modifier.height(8.dp))
-        Caption("Now with real data. Sarcasm not clinically approved.", bg = Color.White)
+        Caption("Now with real data. Sarcasm not clinically approved.", bg = C.Card)
         Spacer(Modifier.height(12.dp))
         ComicButton("NEXT ISSUE ↻", C.Blue, onRefresh)
     }
@@ -182,7 +199,7 @@ fun IllnessPanel(r: Report) {
     ComicPanel(bg = Color(0xFFFFB3B3), dots = C.Red.copy(alpha = 0.4f), rotate = 1f) {
         Sfx("BREAKING NEWS!", C.Red, 28.sp)
         Spacer(Modifier.height(6.dp))
-        Caption(text, bg = Color.White)
+        Caption(text, bg = C.Card)
         Spacer(Modifier.height(6.dp))
         Text("Trends, not a diagnosis.", style = ink(12, FontWeight.Bold, italic = true))
     }
@@ -220,7 +237,7 @@ fun SleepChapter(r: Report, seed: Int) {
             Spacer(Modifier.height(8.dp))
             StageBar(st)
             Spacer(Modifier.height(6.dp))
-            Caption(Story.stages(st), bg = Color.White)
+            Caption(Story.stages(st), bg = C.Card)
         }
         Label("Last 14 nights  (red dashes = 8h goal)")
         if (r.days.any { it.sleepMin != null })
@@ -281,7 +298,7 @@ fun HeartChapter(r: Report, seed: Int) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("🫁", fontSize = 44.sp)
             Spacer(Modifier.width(8.dp))
-            Caption(Story.spo2(r), Modifier.weight(1f), bg = Color.White)
+            Caption(Story.spo2(r), Modifier.weight(1f), bg = C.Card)
         }
         Label("Overnight oxygen (SpO2)")
         ComicLine(r.days.map { it.spo2?.toFloat() }, C.Blue, "%", labels)
@@ -317,7 +334,7 @@ fun SideQuests(r: Report) {
         ChapterBanner("CH.5", "Side Quests", C.Purple)
         Story.sideQuests(r).forEach { q ->
             Row(
-                Modifier.fillMaxWidth().padding(bottom = 10.dp).background(Color.White).border(2.dp, C.Ink).padding(10.dp),
+                Modifier.fillMaxWidth().padding(bottom = 10.dp).background(C.Card).border(2.dp, C.Line).padding(10.dp),
                 verticalAlignment = Alignment.Top
             ) {
                 Text(q.emoji, fontSize = 28.sp)
@@ -339,13 +356,13 @@ fun CoachChapter(r: Report) {
         Verdict.NORMAL -> C.Yellow
         Verdict.EASY -> Color(0xFFFFA94D)
         Verdict.REST -> C.Red
-        Verdict.UNKNOWN -> Color.White
+        Verdict.UNKNOWN -> C.Card
     }
-    ComicPanel(bg = color.copy(alpha = 0.35f).compositeOver(Color.White), dots = C.Ink.copy(alpha = 0.18f)) {
+    ComicPanel(bg = color.copy(alpha = 0.35f).compositeOver(C.Card), dots = C.Ink.copy(alpha = 0.18f)) {
         ChapterBanner("CH.6", "Coach's Orders", color)
         Sfx(title, C.Red, 34.sp, rotate = -3f)
         Spacer(Modifier.height(6.dp))
-        Caption(text, bg = Color.White)
+        Caption(text, bg = C.Card)
         Label("Tips tied to your numbers")
         Story.tips(r).forEach {
             Bubble(it, Modifier.fillMaxWidth().padding(bottom = 6.dp), tailLeft = false)
@@ -355,7 +372,7 @@ fun CoachChapter(r: Report) {
 
 @Composable
 fun FinePrint() {
-    ComicPanel(bg = Color.White) {
+    ComicPanel(bg = C.Card) {
         Text("THE FINE PRINT", style = ink(13, FontWeight.Black))
         Spacer(Modifier.height(4.dp))
         Text(

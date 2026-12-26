@@ -92,7 +92,7 @@ fun SequelChapter() {
         Caption(
             "Optional. A reader that looks at the oraimo app's Sleep screen (only that app) and copies the stage totals. " +
                 "Nothing leaves your phone.",
-            bg = Color.White
+            bg = C.Card
         )
         Spacer(Modifier.height(10.dp))
 
@@ -140,7 +140,7 @@ fun SequelChapter() {
                 bg = C.Mint
             )
         } else {
-            Caption("Nothing captured yet.", bg = Color.White)
+            Caption("Nothing captured yet.", bg = C.Card)
         }
 
         Spacer(Modifier.height(10.dp))
@@ -150,7 +150,7 @@ fun SequelChapter() {
             val shown = debug.lines().take(40).joinToString("\n").ifBlank { "(nothing yet: the reader hasn't seen a Sleep screen)" }
             Text(
                 shown,
-                Modifier.fillMaxWidth().background(Color.White).border(2.dp, C.Ink).padding(8.dp),
+                Modifier.fillMaxWidth().background(C.Card).border(2.dp, C.Line).padding(8.dp),
                 style = ink(10).copy(fontFamily = FontFamily.Monospace)
             )
         }

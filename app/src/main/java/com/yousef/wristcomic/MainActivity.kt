@@ -19,6 +19,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        C.load(this)
         setContent {
             var page by rememberSaveable { mutableStateOf("") }
             val vm: MainViewModel = viewModel()
@@ -28,7 +29,7 @@ class MainActivity : ComponentActivity() {
             if (page == "") ComicApp(onOpen = { page = it })
             else if (page.startsWith("+")) LogScreen(page.drop(1)) { page = origin }
             else if (page == PAGES[0]) LogScreen { page = "" }
-            else Column(Modifier.fillMaxSize().background(Color(0xFFFFF6D8)).systemBarsPadding()
+            else Column(Modifier.fillMaxSize().background(C.Surface).systemBarsPadding()
                 .verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Panel("Back to the comic") { page = "" }
                     Panel(page.uppercase())
