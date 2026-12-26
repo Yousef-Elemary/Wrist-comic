@@ -2,6 +2,10 @@ package com.yousef.wristcomic
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,7 +42,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun ComicApp(vm: MainViewModel = viewModel()) {
+fun ComicApp(onOpen: (String) -> Unit, vm: MainViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val launcher = rememberLauncherForActivityResult(
@@ -70,7 +74,7 @@ fun ComicApp(vm: MainViewModel = viewModel()) {
                 "PLOT HOLE", "Something broke: ${s.message}", "OOPS!", "TRY AGAIN"
             ) { vm.refresh() }
             is UiState.Ready -> ReadyScreen(
-                s.report, s.allGranted,
+                s.report, s.allGranted, onOpen,
                 onRefresh = { vm.refresh() },
                 onGrant = { launcher.launch(HC.permissions) },
             )
@@ -99,41 +103,54 @@ fun CenterPanel(title: String, text: String, sfx: String, button: String?, onCli
 }
 
 @Composable
-fun ReadyScreen(r: Report, allGranted: Boolean, onRefresh: () -> Unit, onGrant: () -> Unit) {
+fun ReadyScreen(r: Report, allGranted: Boolean, onOpen: (String) -> Unit, onRefresh: () -> Unit, onGrant: () -> Unit) {
     val seed = r.today.toEpochDay().toInt()
-    LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        item { Cover(r, onRefresh) }
-        if (!r.hasAnyData) {
-            item {
-                ComicPanel(bg = Color.White) {
-                    Sfx("CRICKETS...", C.Blue, 28.sp)
-                    Caption("No data yet. Open the oraimo app, sync your watch, then hit NEXT ISSUE.")
-                }
-            }
-        } else {
-            if (r.illness != Illness.NONE) item { IllnessPanel(r) }
-            item { SleepChapter(r, seed) }
-            item { RecoveryChapter(r, seed) }
-            item { HeartChapter(r, seed) }
-            item { StepsChapter(r, seed) }
-            item { SideQuests(r) }
-            item { CoachChapter(r) }
-            item { TensionChapter(r, seed) }
+    val parts = mutableListOf<Pair<String, @Composable () -> Unit>>()
+    fun part(name: String, body: @Composable () -> Unit) { parts.add(name to body) }
+    part("Cover") { Cover(r, onRefresh) }
+    if (!r.hasAnyData) part("No data") {
+        ComicPanel(bg = Color.White) {
+            Sfx("CRICKETS...", C.Blue, 28.sp)
+            Caption("No data yet. Open the oraimo app, sync your watch, then hit NEXT ISSUE.")
         }
-        item { SequelChapter() }
-        if (!allGranted) {
-            item {
-                ComicPanel(bg = Color.White) {
-                    Caption("Some powers are still locked, so a few panels may be empty.")
-                    Spacer(Modifier.height(10.dp))
-                    ComicButton("GRANT MORE POWERS", C.Blue, onGrant)
-                }
-            }
+    } else {
+        if (r.illness != Illness.NONE) part("Breaking news") { IllnessPanel(r) }
+        part("Sleep") { SleepChapter(r, seed) }
+        part("Recovery") { RecoveryChapter(r, seed) }
+        part("Heart and lungs") { HeartChapter(r, seed) }
+        part("Steps") { StepsChapter(r, seed) }
+        part("Side quests") { SideQuests(r) }
+        part("Coach") { CoachChapter(r) }
+        part("Tension") { TensionChapter(r, seed) }
+    }
+    part("Sleep stages") { SequelChapter() }
+    if (!allGranted) part("Permissions") {
+        ComicPanel(bg = Color.White) {
+            Caption("Some powers are still locked, so a few panels may be empty.")
+            Spacer(Modifier.height(10.dp))
+            ComicButton("GRANT MORE POWERS", C.Blue, onGrant)
         }
-        item { FinePrint() }
+    }
+    part("Fine print") { FinePrint() }
+
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var open by remember { mutableStateOf(false) }
+    BackHandler(open) { open = false }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            items(parts.size) { parts[it].second() }
+        }
+        if (open) LazyColumn(Modifier.fillMaxSize().background(C.Paper), contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { Panel("In this comic") }
+            items(parts.size) { i -> Panel(parts[i].first) { open = false; scope.launch { list.animateScrollToItem(i) } } }
+            item { Panel("Extra pages") }
+            items(PAGES.size) { i -> Panel(PAGES[i]) { onOpen(PAGES[i]) } }
+        }
+        Box(Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
+            ComicButton(if (open) "CLOSE" else "MENU", C.Red) { open = !open }
+        }
     }
 }
 

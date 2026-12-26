@@ -74,7 +74,7 @@ private fun metrics(r: Report): List<Triple<String, List<Double>, (Double) -> St
 }
 
 @Composable
-fun Page(name: String, r: Report) {
+fun Page(name: String, r: Report, add: (String) -> Unit) {
     val ctx = LocalContext.current
     val log = remember(name) { logs(ctx) }
     when (name) {
@@ -110,6 +110,7 @@ fun Page(name: String, r: Report) {
             }
         }
         "Trends + habits" -> {
+            Panel("+ Add a habit", "Caffeine, late screen or workout") { add("+Habit") }
             metrics(r).take(3).forEach { (t, v, f) ->
                 if (v.size >= 10) {
                     val base = v.dropLast(3)
@@ -128,6 +129,7 @@ fun Page(name: String, r: Report) {
             else Panel("THE VILLAIN: ${v.first}", "Sleep score ${"%.0f".format(v.second)} on those nights. Prime suspect, not convicted.")
         }
         "Judo recovery" -> {
+            Panel("+ Add a judo session", "Duration, effort and time") { add("+Judo") }
             val s = log.entries.sortedByDescending { it.key }.flatMap { e -> e.value.filter { "Judo" in it }.map { e.key to it } }.take(10)
             if (s.isEmpty()) Panel("No judo logged", "Log a Judo workout and come back.")
             s.forEach { (d, l) ->

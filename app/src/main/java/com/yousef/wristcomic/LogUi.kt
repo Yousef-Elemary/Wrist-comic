@@ -39,7 +39,7 @@ private fun Chips(options: List<String>, sel: String, pick: (String) -> Unit) =
     }
 
 @Composable
-fun LogScreen(close: () -> Unit) {
+fun LogScreen(preset: String? = null, close: () -> Unit) {
     val ctx = LocalContext.current
     var data by remember { mutableStateOf(load(ctx).toString()) }
     val root = JSONObject(data)
@@ -57,8 +57,8 @@ fun LogScreen(close: () -> Unit) {
         ctx.getSharedPreferences("log", 0).edit().putString("data", data).apply()
     }
 
-    var kind by remember { mutableStateOf("Workout") }
-    var type by remember { mutableStateOf("Push") }
+    var kind by remember { mutableStateOf(if (preset == "Habit") "Caffeine" else "Workout") }
+    var type by remember { mutableStateOf(if (preset == "Judo") "Judo" else "Push") }
     var drink by remember { mutableStateOf("Coffee") }
     var cups by remember { mutableStateOf("1") }
     var mins by remember { mutableStateOf("60") }
@@ -67,7 +67,11 @@ fun LogScreen(close: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(PAPER).systemBarsPadding().verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Chip("Back to the comic") { close() }
+        Chip("Back") { close() }
+        if (preset != null) Chips(listOf("Today", "Yesterday"), if (date == LocalDate.now()) "Today" else "Yesterday") {
+            date = if (it == "Today") LocalDate.now() else LocalDate.now().minusDays(1)
+        }
+        if (preset == null) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Chip("<") { month = month.minusMonths(1) }
             Text("${month.month} ${month.year}", color = INK, fontWeight = FontWeight.Black)
@@ -121,6 +125,8 @@ fun LogScreen(close: () -> Unit) {
             OutlinedTextField(labels.optString("$i"), { labels.put("$i", it); commit() },
                 label = { Text("Name color ${i + 1}") }, singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(focusedTextColor = INK, unfocusedTextColor = INK))
+        }
+
         }
 
         Text("Log it", color = INK, fontWeight = FontWeight.Black)

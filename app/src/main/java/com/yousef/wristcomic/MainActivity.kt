@@ -23,26 +23,21 @@ class MainActivity : ComponentActivity() {
             var page by rememberSaveable { mutableStateOf("") }
             val vm: MainViewModel = viewModel()
             val state by vm.state.collectAsState()
-            BackHandler(page != "") { page = if (page == "Menu") "" else "Menu" }
-            if (page == "") Box(Modifier.fillMaxSize()) {
-                ComicApp()
-                Button({ page = "Menu" }, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp)) { Text("Menu") }
-            } else if (page == PAGES[0]) LogScreen { page = "Menu" }
+            val origin = if (page == "+Judo") "Judo recovery" else "Trends + habits"
+            BackHandler(page != "") { page = if (page.startsWith("+")) origin else "" }
+            if (page == "") ComicApp(onOpen = { page = it })
+            else if (page.startsWith("+")) LogScreen(page.drop(1)) { page = origin }
+            else if (page == PAGES[0]) LogScreen { page = "" }
             else Column(Modifier.fillMaxSize().background(Color(0xFFFFF6D8)).systemBarsPadding()
                 .verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (page == "Menu") {
                     Panel("Back to the comic") { page = "" }
-                    PAGES.forEach { p -> Panel(p) { page = p } }
-                } else {
-                    Panel("Back to menu") { page = "Menu" }
                     Panel(page.uppercase())
                     val s = state
-                    if (s is UiState.Ready) Page(page, s.report)
+                    if (s is UiState.Ready) Page(page, s.report) { page = it }
                     else {
                         LaunchedEffect(Unit) { vm.refresh() }
                         Panel("No watch data loaded", "Open the comic and grant Health Connect access.")
                     }
-                }
             }
         }
     }
