@@ -49,6 +49,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val raw = HealthRepo.load(client, granted)
                 val stages = StageStore.loadAll(ctx)
                 val report = withContext(Dispatchers.Default) { Analyzer.analyze(raw, stages) }
+                ScoreWidget.push(ctx, report)
                 _state.value = UiState.Ready(report, granted.containsAll(HC.permissions))
             } catch (e: CancellationException) {
                 throw e

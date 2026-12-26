@@ -1,0 +1,157 @@
+package com.yousef.wristcomic
+
+import android.app.TimePickerDialog
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
+
+private val INK = Color.Black
+private val PAPER = Color(0xFFFFF6D8)
+private val PALETTE = listOf(0xFF9E9E9E, 0xFF9AD7FF, 0xFF2F6BFF, 0xFFFF4D4D, 0xFFFFD21F, 0xFF4CC763, 0xFFB57BFF, 0xFFFF9A3D).map { Color(it) }
+
+private fun load(c: Context) = JSONObject(c.getSharedPreferences("log", 0).getString("data", "{}")!!)
+private fun JSONArray?.list(): List<String> = if (this == null) emptyList() else List(length()) { getString(it) }
+
+@Composable
+private fun Chip(text: String, on: Boolean = false, fill: Color = Color.White, click: () -> Unit) =
+    Text(text, color = INK, fontWeight = FontWeight.Bold, modifier = Modifier
+        .background(if (on) Color(0xFFFFD21F) else fill).border(if (on) 4.dp else 2.dp, INK)
+        .clickable(onClick = click).padding(horizontal = 12.dp, vertical = 10.dp))
+
+@Composable
+private fun Chips(options: List<String>, sel: String, pick: (String) -> Unit) =
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        options.forEach { o -> Chip(o, o == sel) { pick(o) } }
+    }
+
+@Composable
+fun LogScreen(close: () -> Unit) {
+    val ctx = LocalContext.current
+    var data by remember { mutableStateOf(load(ctx).toString()) }
+    val root = JSONObject(data)
+    val days = root.optJSONObject("days") ?: JSONObject()
+    val labels = root.optJSONObject("labels") ?: JSONObject()
+    var month by remember { mutableStateOf(YearMonth.now()) }
+    var date by remember { mutableStateOf(LocalDate.now()) }
+    val day = days.optJSONObject("$date") ?: JSONObject()
+    val logs = day.optJSONArray("logs").list()
+    val colors = day.optJSONArray("colors").list().map { it.toInt() }
+
+    fun commit() {
+        root.put("days", days.put("$date", day)).put("labels", labels)
+        data = root.toString()
+        ctx.getSharedPreferences("log", 0).edit().putString("data", data).apply()
+    }
+
+    var kind by remember { mutableStateOf("Workout") }
+    var type by remember { mutableStateOf("Push") }
+    var drink by remember { mutableStateOf("Coffee") }
+    var cups by remember { mutableStateOf("1") }
+    var mins by remember { mutableStateOf("60") }
+    var effort by remember { mutableStateOf("6") }
+    var time by remember { mutableStateOf(LocalTime.now().withSecond(0).withNano(0)) }
+
+    Column(Modifier.fillMaxSize().background(PAPER).systemBarsPadding().verticalScroll(rememberScrollState()).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Chip("Back to the comic") { close() }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Chip("<") { month = month.minusMonths(1) }
+            Text("${month.month} ${month.year}", color = INK, fontWeight = FontWeight.Black)
+            Chip(">") { month = month.plusMonths(1) }
+        }
+        val blanks = month.atDay(1).dayOfWeek.value % 7
+        val cells: List<Int?> = List(blanks) { null } + (1..month.lengthOfMonth()).toList()
+        Row { listOf("Su", "Mo", "Tu", "We", "Th", "Fr", "Sa").forEach { Text(it, Modifier.weight(1f), color = INK) } }
+        cells.chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth()) {
+                (week + List(7 - week.size) { null }).forEach { n ->
+                    Box(Modifier.weight(1f).height(44.dp), contentAlignment = Alignment.Center) {
+                        if (n != null) {
+                            val d = month.atDay(n)
+                            val o = days.optJSONObject("$d")
+                            val cs = o?.optJSONArray("colors").list()
+                            Row(Modifier.fillMaxSize().background(Color.White)) {
+                                cs.forEach { Box(Modifier.weight(1f).fillMaxHeight().background(PALETTE[it.toInt()])) }
+                            }
+                            Box(Modifier.fillMaxSize().border(if (d == date) 4.dp else 1.dp, INK).clickable { date = d })
+                            val dot = if ((o?.optJSONArray("logs")?.length() ?: 0) > 0) " •" else ""
+                            Text("$n$dot", color = INK, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+        // Legend: only colors you have named
+        PALETTE.indices.filter { labels.optString("$it").isNotBlank() }.forEach { i ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(20.dp).background(PALETTE[i]).border(2.dp, INK))
+                Text(labels.optString("$i"), color = INK)
+            }
+        }
+
+        val vm: MainViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+        val state by vm.state.collectAsState()
+        (state as? UiState.Ready)?.report?.history?.firstOrNull { it.date == date }?.let {
+            Panel("Watch, $date", "Sleep score ${it.sleepScore ?: "?"}, resting HR ${it.restingHr?.toInt() ?: "?"}, steps ${it.steps}")
+        }
+        Text("Color $date (up to 2)", color = INK, fontWeight = FontWeight.Black)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PALETTE.forEachIndexed { i, p ->
+                Chip(if (i in colors) "✓" else "  ", fill = p) {
+                    val next = if (i in colors) colors - i else (colors + i).takeLast(2)
+                    day.put("colors", JSONArray(next.map { "$it" })); commit()
+                }
+            }
+        }
+        colors.forEach { i ->
+            OutlinedTextField(labels.optString("$i"), { labels.put("$i", it); commit() },
+                label = { Text("Name color ${i + 1}") }, singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = INK, unfocusedTextColor = INK))
+        }
+
+        Text("Log it", color = INK, fontWeight = FontWeight.Black)
+        Chips(listOf("Workout", "Caffeine", "Late screen"), kind) { kind = it }
+        if (kind == "Workout") {
+            Chips(listOf("Push", "Pull", "Upper", "Lower", "Judo", "Cardio"), type) { type = it }
+            OutlinedTextField(type, { type = it }, label = { Text("Type (or write your own)") }, singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedTextColor = INK, unfocusedTextColor = INK))
+            Text("Minutes", color = INK); Chips(listOf("30", "45", "60", "90", "120"), mins) { mins = it }
+            Text("How hard (1-10)", color = INK); Chips((1..10).map { "$it" }, effort) { effort = it }
+        }
+        if (kind == "Caffeine") {
+            Chips(listOf("Coffee", "Espresso", "Tea", "Energy drink", "Cola"), drink) { drink = it }
+            Text("Cups or cans", color = INK); Chips(listOf("0.5", "1", "2", "3", "4"), cups) { cups = it }
+        }
+        Chip(if (kind == "Late screen") "Screen off at $time" else "Time: $time") {
+            TimePickerDialog(ctx, { _, h, m -> time = LocalTime.of(h, m) }, time.hour, time.minute, true).show()
+        }
+        Chip("Add to $date", fill = Color(0xFF4CC763)) {
+            val entry = when (kind) {
+                "Workout" -> "$time $type, $mins min, effort $effort/10"
+                "Caffeine" -> "$time $drink x $cups"
+                else -> "Screen off at $time"
+            }
+            day.put("logs", JSONArray(logs + entry)); commit()
+        }
+        logs.forEachIndexed { i, l ->
+            Chip("$l   ✕") { day.put("logs", JSONArray(logs.filterIndexed { j, _ -> j != i })); commit() }
+        }
+        Chip("Export my logs") {
+            ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, data), "Export"))
+        }
+    }
+}

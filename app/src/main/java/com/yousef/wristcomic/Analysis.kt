@@ -67,6 +67,8 @@ data class Report(
     val illness: Illness,
     val tensionToday: Int?,
     val hasAnyData: Boolean,
+    val history: List<Day> = emptyList(),
+    val allNights: List<Night> = emptyList(),
 )
 
 object Analyzer {
@@ -130,20 +132,29 @@ object Analyzer {
         val spo = raw.spo2.map { it.time to it.percentage.value }
 
         // ---- nights (longest session per wake date) ----
-        val rawNights = raw.sleep
-            .filter { Duration.between(it.startTime, it.endTime).toMinutes() >= 90 }
-            .groupBy { d(it.endTime) }
+        // Merge pieces of one night (gaps up to 2 hours), counting overlaps once.
+        val merged = mutableListOf<Triple<Instant, Instant, Long>>()
+        for (x in raw.sleep.sortedBy { it.startTime }) {
+            val l = merged.lastOrNull()
+            if (l != null && x.startTime <= l.second.plusSeconds(7200)) {
+                val extra = max(0L, x.endTime.epochSecond - maxOf(x.startTime, l.second).epochSecond)
+                merged[merged.lastIndex] = Triple(l.first, maxOf(l.second, x.endTime), l.third + extra)
+            } else merged.add(Triple(x.startTime, x.endTime, x.endTime.epochSecond - x.startTime.epochSecond))
+        }
+        val rawNights = merged
+            .filter { it.third >= 5400 }
+            .groupBy { d(it.second) }
             .map { (date, list) ->
-                val s = list.maxByOrNull { it.endTime.epochSecond - it.startTime.epochSecond }!!
-                val st = s.startTime
-                val en = s.endTime
+                val best = list.maxByOrNull { it.third }!!
+                val st = best.first
+                val en = best.second
                 val hrs = hr.filter { it.first >= st && it.first <= en }.map { it.second }
                 val sp = spo.filter { it.first >= st && it.first <= en }.map { it.second }
                 val zs = st.atZone(z)
                 val ze = en.atZone(z)
                 Night(
                     wakeDate = date, start = zs, end = ze,
-                    minutes = Duration.between(st, en).toMinutes().toInt(),
+                    minutes = (best.third / 60).toInt(),
                     avgHr = hrs.avgOrNull(), minHr = hrs.pct(0.1), avgSpo2 = sp.avgOrNull(),
                     bedMin = bedMinOf(zs),
                 )
@@ -191,7 +202,7 @@ object Analyzer {
 
         // ---- baselines ----
         val currentRhr = allDays0.takeLast(2).reversed().firstNotNullOfOrNull { it.restingHr }
-        val baseRhr = allDays0.dropLast(1).mapNotNull { it.restingHr }.med()
+        val baseRhr = allDays0.dropLast(1).mapNotNull { it.restingHr }.takeIf { it.size >= 7 }?.med()
         val tMap = tensionByDay(raw, hr, baseRhr, z)
         val allDays = allDays0.map { it.copy(tension = tMap[it.date]) }
         val baseSpo2 = nights.mapNotNull { it.avgSpo2 }.med()
@@ -264,6 +275,7 @@ object Analyzer {
             illness = illness,
             tensionToday = allDays.takeLast(2).reversed().firstNotNullOfOrNull { it.tension },
             hasAnyData = hasAny,
+            history = allDays, allNights = nights,
         )
     }
 
