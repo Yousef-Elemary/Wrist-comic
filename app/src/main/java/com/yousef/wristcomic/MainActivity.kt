@@ -21,24 +21,28 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         C.load(this)
         setContent {
-            var page by rememberSaveable { mutableStateOf("") }
+            var page by rememberSaveable { mutableStateOf("Today") }
             val vm: MainViewModel = viewModel()
             val state by vm.state.collectAsState()
-            val origin = if (page == "+Judo") "Judo recovery" else "Trends + habits"
-            BackHandler(page != "") { page = if (page.startsWith("+")) origin else "" }
+            BackHandler(page != "Today") { page = "Today" }
+            Column(Modifier.fillMaxSize().background(C.Surface)) {
+            Box(Modifier.weight(1f)) {
             if (page == "") ComicApp(onOpen = { page = it })
-            else if (page.startsWith("+")) LogScreen(page.drop(1)) { page = origin }
-            else if (page == PAGES[0]) LogScreen { page = "" }
+            else if (page == "Log + calendar") LogScreen { page = "Journal" }
             else Column(Modifier.fillMaxSize().background(C.Surface).systemBarsPadding()
                 .verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Panel("Back to the comic") { page = "" }
-                    Panel(page.uppercase())
+                    
                     val s = state
-                    if (s is UiState.Ready) Page(page, s.report) { page = it }
+                    LaunchedEffect(Unit) { if (s !is UiState.Ready) vm.refresh() }
+                    if (page in PAGES) Planner(page, (s as? UiState.Ready)?.report) { page = it }
+                    else if (s is UiState.Ready) Page(page, s.report) { page = it }
                     else {
                         LaunchedEffect(Unit) { vm.refresh() }
                         Panel("No watch data loaded", "Open the comic and grant Health Connect access.")
                     }
+            }
+            }
+            TabBar(page) { page = it }
             }
         }
     }

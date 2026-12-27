@@ -24,14 +24,13 @@ import java.time.*
 import java.util.Calendar
 import kotlin.math.abs
 
-val PAGES = listOf("Log + calendar", "Morning comic", "My baseline", "Sleep + bedtime", "Trends + habits", "Weekly villain", "Judo recovery", "Exam mode", "Recap issues")
+val PAGES = listOf("Vision", "Today", "Habits", "To-do", "Goals", "Journal")
 
 @Composable
 fun Panel(title: String, body: String = "", click: (() -> Unit)? = null) =
-    Column(Modifier.fillMaxWidth().background(C.tint(C.Card)).border(3.dp, C.Line)
-        .then(if (click != null) Modifier.clickable(onClick = click) else Modifier).padding(12.dp)) {
-        Text(title, color = C.Ink, fontFamily = C.font, fontWeight = FontWeight.Black, fontSize = 18.sp)
-        if (body.isNotEmpty()) Text(body, color = C.Ink, fontFamily = C.font)
+    ComicPanel(if (click != null) Modifier.clickable(onClick = click) else Modifier, dots = C.Blue.copy(alpha = 0.2f)) {
+        Text(title, style = ink(18, FontWeight.Black, italic = true))
+        if (body.isNotEmpty()) Text(body, style = ink(14))
     }
 
 private fun logs(c: Context): Map<LocalDate, List<String>> {
@@ -82,15 +81,22 @@ fun Page(name: String, r: Report, add: (String) -> Unit) {
             if (v.size < 7) Panel(t, "Still learning you (${v.size}/7)")
             else v.sorted().let { s -> Panel("$t: ${f(median(v))}", "Usual range ${f(s[s.size / 4])} to ${f(s[s.size * 3 / 4])}") }
         }
-        "Morning comic" -> {
-            val n = r.lastNight
-            Panel("1. The night", if (n == null) "No sleep recorded. A mystery issue." else "${hm(n.minutes)} of sleep, score ${n.score}. The pillow has filed its report.")
-            Panel("2. The body", r.recovery?.let { "Recovery $it/100. Captain Pulse is ${if (it >= 55) "cautiously impressed" else "not amused"}." } ?: "Not enough data yet.")
-            Panel("3. Your one move", when {
-                n != null && n.minutes < 390 -> "Be in bed 45 minutes earlier tonight."
-                r.verdict == Verdict.REST || r.verdict == Verdict.EASY -> "Keep training light today."
-                else -> "Train as planned."
-            })
+        "Trends" -> {
+            val labels = r.days.map { it.date.dayOfWeek.name.take(1) }
+            val nights = r.days.mapNotNull { it.sleepMin }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Ring(if (nights.isEmpty()) 0 else nights.count { it >= 420 } * 100 / nights.size, "Nights 7h+", C.Blue)
+                Ring(if (r.days.isEmpty()) 0 else r.days.count { it.steps >= 8000 } * 100 / r.days.size, "Days 8k+ steps", C.Red)
+            }
+            Caption("Sleep, last 14 nights")
+            ComicBars(r.days.map { it.sleepMin?.toFloat() }, C.Blue, labels, goal = 480f)
+            Caption("Resting heart rate")
+            ComicLine(r.days.map { it.restingHr?.toFloat() }, C.Red, " bpm", labels)
+            Caption("Steps")
+            ComicBars(r.days.map { it.steps.toFloat() }, C.Yellow, labels, goal = 8000f)
+            listOf("My baseline", "Sleep + bedtime", "Trends + habits", "Weekly villain", "Recap issues").forEach {
+            Caption(it); Page(it, r, add)
+            }
         }
         "Sleep + bedtime" -> {
             if (r.allNights.size < 7) Panel("Consistency", "Still learning you (${r.allNights.size}/7)")
@@ -110,39 +116,12 @@ fun Page(name: String, r: Report, add: (String) -> Unit) {
             }
         }
         "Trends + habits" -> {
-            Panel("+ Add a habit", "Caffeine, late screen or workout") { add("+Habit") }
-            metrics(r).take(3).forEach { (t, v, f) ->
-                if (v.size >= 10) {
-                    val base = v.dropLast(3)
-                    val mid = median(base)
-                    val band = maxOf(median(base.map { abs(it - mid) }) * 1.5, if (t == "Sleep") 45.0 else if (t == "SpO2") 1.5 else 4.0)
-                    val last = v.takeLast(3)
-                    val drift = last.all { it > mid + band } || last.all { it < mid - band }
-                    Panel(t, if (drift) "Drifting: ${last.joinToString { f(it) }} vs usual ${f(mid)}" else "Within your normal.")
-                } else Panel(t, "Needs 10 readings (${v.size} so far).")
-            }
             effects(r, log, false).forEach { (h, d) -> Panel(h, d?.let { "Next-night sleep score ${"%+.0f".format(it)}. A pattern, not proof." } ?: "Needs 5 nights with and 5 without.") }
         }
         "Weekly villain" -> {
             val v = effects(r, log, true).filter { (it.second ?: 0.0) < -3 }.minByOrNull { it.second!! }
             if (v == null) Panel("No villain unmasked", "Either you behaved or there isn't enough data.")
             else Panel("THE VILLAIN: ${v.first}", "Sleep score ${"%.0f".format(v.second)} on those nights. Prime suspect, not convicted.")
-        }
-        "Judo recovery" -> {
-            Panel("+ Add a judo session", "Duration, effort and time") { add("+Judo") }
-            val s = log.entries.sortedByDescending { it.key }.flatMap { e -> e.value.filter { "Judo" in it }.map { e.key to it } }.take(10)
-            if (s.isEmpty()) Panel("No judo logged", "Log a Judo workout and come back.")
-            s.forEach { (d, l) ->
-                val next = r.history.firstOrNull { it.date == d.plusDays(1) }
-                val diff = next?.restingHr?.let { hr -> r.baseRhr?.let { (hr - it).toInt() } }
-                Panel("$d", "$l\nNext night score: ${next?.sleepScore ?: "?"}. Resting HR vs usual: ${diff ?: "?"}")
-            }
-        }
-        "Exam mode" -> (0L..6L).forEach { i ->
-            val d = r.today.minusDays(i)
-            val n = r.allNights.firstOrNull { it.wakeDate == d }
-            val screen = log[d.minusDays(1)].orEmpty().lastOrNull { it.startsWith("Screen") } ?: "No screen-off log"
-            Panel("Night before $d", "$screen\n" + (n?.let { hm(it.minutes) + if (it.minutes < 420) ". Too short to study on." else ". Enough." } ?: "No sleep data"))
         }
         "Recap issues" -> listOf(7 to "Weekly issue", 28 to "Monthly issue").forEach { (days, t) ->
             val h = r.history.takeLast(days)

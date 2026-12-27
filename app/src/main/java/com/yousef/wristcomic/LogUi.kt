@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +30,8 @@ private fun JSONArray?.list(): List<String> = if (this == null) emptyList() else
 @Composable
 private fun Chip(text: String, on: Boolean = false, fill: Color = C.Card, click: () -> Unit) =
     Text(text, color = INK, fontWeight = FontWeight.Bold, modifier = Modifier
+        .padding(end = 4.dp, bottom = 4.dp)
+        .drawBehind { drawRect(C.Shadow, androidx.compose.ui.geometry.Offset(4.dp.toPx(), 4.dp.toPx())) }
         .background(if (on) C.Yellow else fill).border(if (on) 4.dp else 2.dp, INK)
         .clickable(onClick = click).padding(horizontal = 12.dp, vertical = 10.dp))
 

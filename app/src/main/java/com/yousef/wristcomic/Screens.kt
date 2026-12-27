@@ -12,6 +12,9 @@ import kotlinx.coroutines.launch
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -119,6 +122,7 @@ fun ReadyScreen(r: Report, allGranted: Boolean, onOpen: (String) -> Unit, onRefr
     val parts = mutableListOf<Pair<String, @Composable () -> Unit>>()
     fun part(name: String, body: @Composable () -> Unit) { parts.add(name to body) }
     part("Cover") { Cover(r, onRefresh) }
+
     if (!r.hasAnyData) part("No data") {
         ComicPanel(bg = C.Card) {
             Sfx("CRICKETS...", C.Blue, 28.sp)
@@ -147,26 +151,9 @@ fun ReadyScreen(r: Report, allGranted: Boolean, onOpen: (String) -> Unit, onRefr
     val ctx = LocalContext.current
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    var open by remember { mutableStateOf(false) }
-    BackHandler(open) { open = false }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             items(parts.size) { parts[it].second() }
-        }
-        if (open) LazyColumn(Modifier.fillMaxSize().background(C.Paper), contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Panel("In this comic") }
-            items(parts.size) { i -> Panel(parts[i].first) { open = false; scope.launch { list.animateScrollToItem(i) } } }
-            item { Panel("Extra pages") }
-            items(PAGES.size) { i -> Panel(PAGES[i]) { onOpen(PAGES[i]) } }
-            item { Panel("Themes") }
-            items(THEMES.size) { i ->
-                val t = THEMES[i]
-                Panel(if (t == C.theme) "✓ ${t.name}" else t.name) { C.pick(ctx, t) }
-            }
-        }
-        Box(Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
-            ComicButton(if (open) "CLOSE" else "MENU", C.Red) { open = !open }
         }
     }
 }
