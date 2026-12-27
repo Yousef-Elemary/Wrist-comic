@@ -1,57 +1,62 @@
-# Wrist Comic
+<div align="center">
 
-A native Android app that turns Oraimo Watch 2R data (via Health Connect) into health insights, told as a sarcastic comic book. Each day is a new "issue" starring Captain Pulse.
+# 💥 Wrist Comic
 
-> Not a medical device. It shows trends from a wrist sensor, not diagnoses. If SpO2 stays low or resting heart rate stays high for several days, or you feel unwell, talk to a doctor.
+**A notebook with a battery.**
 
-## Features
+Your watch data, habits, tasks and exams, told as a comic book starring Captain Pulse.
 
-**Phase 1 (Health Connect)**
-- Sleep score from duration, bedtime regularity, heart rate and SpO2 during sleep
-- Recovery score from resting HR (vs your own baseline), sleep and recent load
-- 14-day trends: sleep, resting and average heart rate, SpO2, steps, workouts
-- Sleep debt, best bedtime window, weekday vs weekend drift, resting HR vs sleep
-- Training load vs recovery, with a daily "train or take it easy" verdict
-- Sedentary-stretch detection and an illness early warning (resting HR up + SpO2 down)
-- Tips that quote your own numbers
+[![Download APK](https://img.shields.io/badge/DOWNLOAD-APK-E63946?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Yousef-Elemary/Wrist-comic/releases/latest/download/app-debug.apk)
 
-**Phase 2 (optional)**
-- Sleep stages (deep, light, REM, awake): an Accessibility Service copies the totals from the oraimo app's Sleep screen. It reads only the oraimo app and keeps everything on the phone. Stages count for 10 of the 100 sleep-score points.
-- Tension meter: a rough guess from heart rate while awake and sitting still vs your sleeping baseline. This watch has no HRV, so it is not a stress score.
+Android 8.0 or newer
 
-## Requirements
-- Android 8.0+ (minSdk 26) with Health Connect installed
-- The oraimo Health app connected to Health Connect (steps, sleep, heart rate, SpO2, exercise)
-- Tip: set the watch's heart-rate measurement interval to the shortest option
+</div>
 
-## Build without Android Studio
-1. Put all project files in a GitHub repo (keep the folder structure, including `.github/workflows/build.yml`).
-2. Open the **Actions** tab, run **Build APK** (it also runs on every commit).
-3. When it finishes, download the `wristcomic-debug-apk` artifact and unzip it.
-4. Install `app-debug.apk` on your phone (allow installs from unknown sources).
+## What you get
 
-The build uses JDK 17, Gradle 8.9, Android Gradle Plugin 8.5.2, Kotlin 1.9.24 and Jetpack Compose.
+| Tab | What it does |
+|---|---|
+| **Vision** | Your vision statement, a year progress grid, today's comic, trend graphs and themes |
+| **Today** | Energy meter, sleep and recovery scores, and your morning, afternoon and night missions |
+| **Habits** | Streaks, a week-at-a-glance grid and your own custom habits |
+| **To-do** | Plan tasks, move late ones to today in one tap, and count down to exams |
+| **Goals** | Progress that counts itself from your habits |
+| **Journal** | A daily note, a five-step Sunday review, and your workout and caffeine log |
 
-## First run
-1. Open the app and tap **GRANT POWERS** to allow Health Connect read access (sleep, heart rate, resting heart rate, SpO2, steps, exercise).
-2. Wear the watch overnight. Sleep and recovery need at least one full night; best-bedtime and trends fill in over about a week; training load needs about 3 weeks.
+## Habits that tick themselves
 
-## Sleep stage reader (Chapter 8)
-1. Tap **OPEN ACCESSIBILITY** and switch on "Wrist Comic stage reader". If the switch is greyed out: Settings > Apps > Wrist Comic > menu > **Allow restricted settings**, then try again.
-2. Tap **FIND ORAIMO APP**, then **OPEN ORAIMO**.
-3. Open the Sleep page, wait 2 seconds, return to Wrist Comic and tap **NEXT ISSUE**.
+- **Water:** tap **Pour a glass**. Eight glasses completes it.
+- **Focus:** add 25-minute blocks. Two complete it.
+- **Journal:** write one line.
+- **Sleep by 11, 8,000 steps and workouts:** read from your watch.
 
-If nothing is captured, tap **WHAT DID IT SEE?** to view the raw text the reader saw, and use it to adjust `StageParser.kt`. The reader only works if the oraimo app exposes its text to Android accessibility.
+**Rest Pass:** every 7 days you keep earns a pass that covers one missed day, so your streak survives.
+
+## Your health, as a comic
+
+Sleep and recovery scores, 14-day trends, a daily "push or rest" verdict and tips based on your own numbers. Seven themes, from Noir Ink to Neon Glass.
+
+## Install
+
+1. Tap **Download APK** above on your phone.
+2. Open the file and allow installs from your browser if Android asks.
+3. In the oraimo Health app, connect to **Health Connect**.
+4. In Wrist Comic, open **Vision → Read today's comic** and tap **Grant Powers**.
+
+The planner works without a watch. Health scores need watch data, and they improve after about a week of wear. Built for the Oraimo Watch 2R.
+
+## Optional: sleep stages
+
+The comic can copy deep, light, REM and awake totals from the oraimo app's Sleep screen. Follow the three steps in the **Sleep Stages** chapter. If the accessibility switch is greyed out, go to Settings → Apps → Wrist Comic → ⋮ → **Allow restricted settings**.
 
 ## Privacy
-All data is read and analyzed on the device. The app has no internet permission and sends nothing anywhere. The stage reader ignores every app except oraimo.
 
-## Project layout
-- `Analysis.kt`: scores, baselines, insights, tension estimate
-- `HealthRepo.kt`: Health Connect reads
-- `Story.kt`: the sarcastic text
-- `ComicUi.kt`, `Screens.kt`, `Phase2Ui.kt`: comic-style Compose UI
-- `StageParser.kt`, `StageStore.kt`, `SleepStageService.kt`: sleep-stage reader
+Your data stays on your phone. The app has no internet permission. The optional stage reader looks only at the oraimo app. Your logs leave the app only if you export them yourself.
+
+## Not a medical device
+
+Wrist readings are approximate and show trends, not diagnoses. If you feel unwell, or your oxygen stays low or your resting heart rate stays high for several days, see a doctor.
 
 ## License
+
 Apache License 2.0. See `LICENSE` and `NOTICE`.
