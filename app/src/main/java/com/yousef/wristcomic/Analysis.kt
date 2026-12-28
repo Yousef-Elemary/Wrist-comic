@@ -210,9 +210,13 @@ object Analyzer {
 
         // ---- load ratio (acute 3 completed days vs previous 21) ----
         fun load(day: Day) = day.workoutMin + day.steps / 200.0
-        val acute = allDays.subList(allDays.size - 4, allDays.size - 1).map { load(it) }.average()
-        val chronic = allDays.subList(allDays.size - 25, allDays.size - 4).map { load(it) }.average()
-        val acwr = if (chronic > 5.0) acute / chronic else null
+        // Days with no steps and no workout are missing data, not rest days.
+        fun recorded(days: List<Day>) = days.filter { it.steps > 0L || it.workoutMin > 0 }
+        val acuteDays = recorded(allDays.subList(allDays.size - 4, allDays.size - 1))
+        val chronicDays = recorded(allDays.subList(allDays.size - 25, allDays.size - 4))
+        val chronic = if (chronicDays.size >= 10) chronicDays.map { load(it) }.average() else 0.0
+        val acwr = if (acuteDays.size >= 2 && chronic > 5.0)
+            acuteDays.map { load(it) }.average() / chronic else null
 
         // ---- recovery ----
         val rhrPts = if (currentRhr != null && baseRhr != null)
