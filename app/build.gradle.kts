@@ -25,7 +25,10 @@ android {
         }
     }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")   // same key, so updates still install
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
