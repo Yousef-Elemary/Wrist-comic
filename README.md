@@ -6,7 +6,7 @@
 
 Your watch data, habits, tasks and exams, told as a comic book starring Captain Pulse.
 
-[![Download APK](https://img.shields.io/badge/DOWNLOAD-APK-E63946?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Yousef-Elemary/Wrist-comic/releases/latest/download/app-debug.apk)
+[![Download APK](https://img.shields.io/badge/DOWNLOAD-APK-E63946?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Yousef-Elemary/Wrist-comic/releases/latest/download/app-release.apk)
 
 Android 8.0 or newer
 
