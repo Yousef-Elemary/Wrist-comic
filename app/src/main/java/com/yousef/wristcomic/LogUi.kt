@@ -54,6 +54,19 @@ fun LogScreen(preset: String? = null, close: () -> Unit) {
     val logs = day.optJSONArray("logs").list()
     val colors = day.optJSONArray("colors").list().map { it.toInt() }
 
+    // Journal pages live in the planner store, the same place the Journal tab writes to.
+    val planner = ctx.getSharedPreferences("planner", 0)
+    var pages by remember { mutableStateOf(planner.getString("data", "{}")!!) }
+    fun note(d: LocalDate) = JSONObject(pages).optJSONObject("days")?.optJSONObject("$d")?.optString("note") ?: ""
+    fun saveNote(text: String) {
+        val all = JSONObject(pages)
+        val allDays = all.optJSONObject("days") ?: JSONObject()
+        val page = allDays.optJSONObject("$date") ?: JSONObject()
+        all.put("days", allDays.put("$date", page.put("note", text)))
+        pages = all.toString()
+        planner.edit().putString("data", pages).apply()
+    }
+
     fun commit() {
         root.put("days", days.put("$date", day)).put("labels", labels)
         data = root.toString()
@@ -95,7 +108,7 @@ fun LogScreen(preset: String? = null, close: () -> Unit) {
                                 cs.forEach { Box(Modifier.weight(1f).fillMaxHeight().background(PALETTE[it.toInt()])) }
                             }
                             Box(Modifier.fillMaxSize().border(if (d == date) 4.dp else 1.dp, INK).clickable { date = d })
-                            val dot = if ((o?.optJSONArray("logs")?.length() ?: 0) > 0) " •" else ""
+                            val dot = if ((o?.optJSONArray("logs")?.length() ?: 0) > 0 || note(d).isNotBlank()) " •" else ""
                             Text("$n$dot", color = INK, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -115,6 +128,10 @@ fun LogScreen(preset: String? = null, close: () -> Unit) {
         (state as? UiState.Ready)?.report?.history?.firstOrNull { it.date == date }?.let {
             Panel("Watch, $date", "Sleep score ${it.sleepScore ?: "?"}, resting HR ${it.restingHr?.toInt() ?: "?"}, steps ${it.steps}")
         }
+        if (date <= LocalDate.now()) OutlinedTextField(note(date), { saveNote(it) }, Modifier.fillMaxWidth(),
+            label = { Text("Journal page, $date") },
+            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = INK, unfocusedTextColor = INK))
+
         Text("Color $date (up to 2)", color = INK, fontWeight = FontWeight.Black)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PALETTE.forEachIndexed { i, p ->
@@ -130,6 +147,7 @@ fun LogScreen(preset: String? = null, close: () -> Unit) {
                 colors = OutlinedTextFieldDefaults.colors(focusedTextColor = INK, unfocusedTextColor = INK))
         }
 
+        BackupButtons { data = load(ctx).toString(); pages = planner.getString("data", "{}")!! }
         }
 
         Text("Log it", color = INK, fontWeight = FontWeight.Black)
