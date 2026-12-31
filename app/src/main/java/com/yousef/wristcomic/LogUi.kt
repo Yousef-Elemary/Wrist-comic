@@ -130,7 +130,6 @@ fun LogScreen(preset: String? = null, close: () -> Unit) {
                 colors = OutlinedTextFieldDefaults.colors(focusedTextColor = INK, unfocusedTextColor = INK))
         }
 
-        BackupButtons { data = load(ctx).toString() }
         }
 
         Text("Log it", color = INK, fontWeight = FontWeight.Black)
