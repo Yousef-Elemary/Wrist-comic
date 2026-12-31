@@ -29,7 +29,7 @@ jobs:
           test -n "$KEY" || { echo "Add the KEYSTORE_B64 secret"; exit 1; }
           echo "$KEY" | base64 -d > app/debug.p12
       - name: Build release APK
-        run: gradle assembleRelease --stacktrace
+        run: gradle testReleaseUnitTest assembleRelease --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
