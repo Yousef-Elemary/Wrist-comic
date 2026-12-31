@@ -308,6 +308,17 @@ fun Planner(page: String, r: Report?, go: (String) -> Unit) {
         }
         "Journal" -> {
             Card("Today's page", C.Sky) { Input(day.optString("note"), "What happened today?") { day.put("note", it); save() } }
+            val past = x.root.obj("days").keys().asSequence().toList()
+                .filter { it < "${x.today}" }.sortedDescending()
+                .map { it to x.day(LocalDate.parse(it)).optString("note") }
+                .filter { it.second.isNotBlank() }
+            if (past.isNotEmpty()) Card("Past pages") {
+                past.forEach { (date, note) ->
+                    Text(date, style = ink(13, FontWeight.Bold))
+                    Text(note, style = ink(15))
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
             ComicButton("LOG WORKOUT / CAFFEINE / CALENDAR", C.Purple) { go("Log + calendar") }
             Text("Sunday review", style = slab(24))
             val names = listOf("Look back", "Put it into words", "Loose ends", "The week ahead", "Close")
