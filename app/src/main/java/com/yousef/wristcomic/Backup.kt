@@ -78,6 +78,6 @@ fun BackupButtons(onRestored: () -> Unit) {
         }.fold({ onRestored(); say("Restored") }, { say("That file is not a Wrist Comic backup") })
     }
 
-    Chip("Export backup") { save.launch("wristcomic-backup.json") }
-    Chip("Restore backup") { open.launch(arrayOf("*/*")) }
+    ComicButton("EXPORT BACKUP") { save.launch("wristcomic-backup.json") }
+    ComicButton("RESTORE BACKUP", C.Blue) { open.launch(arrayOf("*/*")) }
 }
