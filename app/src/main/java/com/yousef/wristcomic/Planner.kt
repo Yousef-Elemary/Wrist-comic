@@ -307,15 +307,20 @@ fun Planner(page: String, r: Report?, go: (String) -> Unit) {
             }
         }
         "Journal" -> {
-            Card("Today's page", C.Sky) { Input(day.optString("note"), "What happened today?") { day.put("note", it); save() } }
+            Card("Today's page", C.Sky) {
+                Input(day.optString("note"), "What happened today?") { day.put("note", it); save() }
+                DayPhoto(x.today)
+            }
             val past = x.root.obj("days").keys().asSequence().toList()
                 .filter { it < "${x.today}" }.sortedDescending()
                 .map { it to x.day(LocalDate.parse(it)).optString("note") }
-                .filter { it.second.isNotBlank() }
+                .filter { it.second.isNotBlank() || photoFile(ctx, LocalDate.parse(it.first)).exists() }
             if (past.isNotEmpty()) Card("Past pages") {
-                past.forEach { (date, note) ->
+                past.forEachIndexed { i, (date, note) ->
                     Text(date, style = ink(13, FontWeight.Bold))
-                    Text(note, style = ink(15))
+                    if (note.isNotBlank()) Text(note, style = ink(15))
+                    // Only the newest pages show pictures, to save memory. Older ones are in the calendar.
+                    if (i < 14) DayPhoto(LocalDate.parse(date), editable = false)
                     Spacer(Modifier.height(10.dp))
                 }
             }

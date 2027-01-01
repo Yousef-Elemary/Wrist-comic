@@ -108,7 +108,7 @@ fun LogScreen(preset: String? = null, close: () -> Unit) {
                                 cs.forEach { Box(Modifier.weight(1f).fillMaxHeight().background(PALETTE[it.toInt()])) }
                             }
                             Box(Modifier.fillMaxSize().border(if (d == date) 4.dp else 1.dp, INK).clickable { date = d })
-                            val dot = if ((o?.optJSONArray("logs")?.length() ?: 0) > 0 || note(d).isNotBlank()) " •" else ""
+                            val dot = if ((o?.optJSONArray("logs")?.length() ?: 0) > 0 || note(d).isNotBlank() || photoFile(ctx, d).exists()) " •" else ""
                             Text("$n$dot", color = INK, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -131,6 +131,7 @@ fun LogScreen(preset: String? = null, close: () -> Unit) {
         if (date <= LocalDate.now()) OutlinedTextField(note(date), { saveNote(it) }, Modifier.fillMaxWidth(),
             label = { Text("Journal page, $date") },
             colors = OutlinedTextFieldDefaults.colors(focusedTextColor = INK, unfocusedTextColor = INK))
+        if (date <= LocalDate.now()) DayPhoto(date)
 
         Text("Color $date (up to 2)", color = INK, fontWeight = FontWeight.Black)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
